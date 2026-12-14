@@ -45,8 +45,8 @@ TEAM_NAME = "Your Team Name"
 GITHUB_URL = "https://github.com/your-username/iraq-dust-storm"
 
 ROOT = Path(__file__).resolve().parent
-TRAIN_PATH = ROOT / "data" / "iraq_dust_train.csv"
-TEST_PATH = ROOT / "data" / "iraq_dust_test.csv"
+TRAIN_FILE = "iraq_dust_train.csv"
+TEST_FILE = "iraq_dust_test.csv"
 
 # Colour system: two validated colour-blind-safe class colours + neutrals.
 CLEAR = "#00A888"     # no storm
@@ -192,6 +192,15 @@ html, body, [data-testid="stAppViewContainer"], .stMarkdown, button, input, text
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
+# The look is designed for the dark theme in .streamlit/config.toml.
+try:
+    _theme_base = st.get_option("theme.base")
+except Exception:  # option name changed in a future version
+    _theme_base = "dark"
+if _theme_base != "dark":
+    st.warning("Theme file missing: add `.streamlit/config.toml` (from the project zip) to the repository "
+               "and reboot the app for the intended dark design.", icon="🎨")
+
 
 def kpis(items) -> None:
     """Render KPI cards. items = [(label, value, sub, accent_hex), ...]."""
@@ -236,7 +245,19 @@ def style(fig: go.Figure, height: int = 360, legend: bool = True) -> go.Figure:
 # ---------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
 def load_raw():
-    return pd.read_csv(TRAIN_PATH), pd.read_csv(TEST_PATH)
+    """Read the two CSVs from data/ (preferred) or the repo root."""
+    return pd.read_csv(dp.find_data_file(TRAIN_FILE, ROOT)), pd.read_csv(dp.find_data_file(TEST_FILE, ROOT))
+
+
+# Friendly stop (instead of a traceback) if the dataset was not uploaded.
+_missing = [f for f in (TRAIN_FILE, TEST_FILE) if dp.find_data_file(f, ROOT) is None]
+if _missing:
+    st.error(
+        "**Dataset not found:** " + ", ".join(f"`{f}`" for f in _missing) + "\n\n"
+        "Upload the CSV files to a `data/` folder in the GitHub repository "
+        "(or next to `app.py`), then reboot the app from *Manage app → Reboot*."
+    )
+    st.stop()
 
 
 @st.cache_resource(show_spinner=False)

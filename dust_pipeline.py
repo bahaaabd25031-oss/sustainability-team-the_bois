@@ -155,6 +155,23 @@ FEATURE_LABELS: Dict[str, str] = {
 }
 
 
+def find_data_file(filename: str, base_dir=None):
+    """Locate a dataset file whether it sits in ``data/`` or in the repo root.
+
+    Returns a ``pathlib.Path`` or ``None`` if the file cannot be found.
+    Makes the project robust to repos where the CSVs were uploaded without
+    the ``data/`` folder.
+    """
+    from pathlib import Path
+
+    base = Path(base_dir) if base_dir else Path(__file__).resolve().parent
+    for candidate in (base / "data" / filename, base / filename):
+        if candidate.is_file():
+            return candidate
+    matches = sorted(base.rglob(filename))   # anywhere else inside the repo
+    return matches[0] if matches else None
+
+
 # ---------------------------------------------------------------------------
 # 1. Data cleaning
 # ---------------------------------------------------------------------------
